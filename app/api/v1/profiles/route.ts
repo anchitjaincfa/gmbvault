@@ -24,6 +24,9 @@ export async function GET(request: Request) {
   if (!apiKey) {
     return Response.json({ error: "Invalid or revoked API key." }, { status: 401 });
   }
+  if (apiKey.expiresAt && new Date(apiKey.expiresAt) < new Date()) {
+    return Response.json({ error: "API key has expired." }, { status: 401 });
+  }
 
   await db.update(apiKeys).set({ lastUsedAt: new Date() }).where(eq(apiKeys.id, apiKey.id));
 

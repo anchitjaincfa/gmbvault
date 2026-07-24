@@ -27,8 +27,13 @@ export function AppTopbar({ userName, orgName, plan }: { userName: string; orgNa
     startTransition(async () => {
       try {
         await resetDemoAction();
-      } catch {
-        toast.success("Demo data reset");
+      } catch (err) {
+        // resetDemoAction redirects on success (NEXT_REDIRECT) — re-throw it so
+        // the navigation happens; only report genuine failures.
+        if (err && typeof err === "object" && "digest" in err && String((err as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")) {
+          throw err;
+        }
+        toast.error("Couldn't reset the demo. Try again in a moment.");
       }
     });
   }

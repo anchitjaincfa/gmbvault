@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, ExternalLink, ShieldCheck, Trash2 } from "lucide-react";
 import { sealAndShareAction, revokeShareAction } from "@/lib/actions";
@@ -20,6 +21,7 @@ export interface ShareLinkRow {
 export function PacketActions({ packetId, shareLinks }: { packetId: string; shareLinks: ShareLinkRow[] }) {
   const [isPending, startTransition] = useTransition();
   const [newToken, setNewToken] = useState<string | null>(null);
+  const router = useRouter();
 
   function origin() {
     return typeof window !== "undefined" ? window.location.origin : "";
@@ -38,6 +40,7 @@ export function PacketActions({ packetId, shareLinks }: { packetId: string; shar
         const { token } = await sealAndShareAction(packetId);
         setNewToken(token);
         toast.success("Packet sealed — share link created");
+        router.refresh();
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Failed to seal packet");
       }
@@ -49,6 +52,7 @@ export function PacketActions({ packetId, shareLinks }: { packetId: string; shar
       try {
         await revokeShareAction(linkId, packetId);
         toast.success("Share link revoked");
+        router.refresh();
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Failed to revoke link");
       }

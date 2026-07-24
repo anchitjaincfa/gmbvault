@@ -14,8 +14,9 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const profileId = body?.profileId as string | undefined;
-  if (!profileId) {
-    return Response.json({ error: "profileId is required" }, { status: 400 });
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!profileId || !UUID_RE.test(profileId)) {
+    return Response.json({ error: "A valid profileId (uuid) is required" }, { status: 400 });
   }
 
   const profile = await assertProfileInOrg(profileId, session.orgId);

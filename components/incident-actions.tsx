@@ -6,6 +6,10 @@ import { CheckCircle2, FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { buildPacketFromIncident, resolveIncident } from "@/lib/actions";
 
+function isRedirect(err: unknown): boolean {
+  return !!err && typeof err === "object" && "digest" in err && String((err as { digest: unknown }).digest).startsWith("NEXT_REDIRECT");
+}
+
 export function IncidentActions({ incidentId, status }: { incidentId: string; status: string }) {
   const [isBuilding, startBuild] = useTransition();
   const [isResolving, startResolve] = useTransition();
@@ -13,10 +17,11 @@ export function IncidentActions({ incidentId, status }: { incidentId: string; st
   function handleBuildPacket() {
     startBuild(async () => {
       try {
-        // On success this redirects to the new packet — the framework handles that
-        // navigation itself, so this only throws for genuine failures.
+        // On success this redirects to the new packet — redirect() throws a
+        // NEXT_REDIRECT control-flow error that must be re-thrown, not caught.
         await buildPacketFromIncident(incidentId);
-      } catch {
+      } catch (err) {
+        if (isRedirect(err)) throw err;
         toast.error("Couldn't build the appeal packet right now. Try again in a moment.");
       }
     });
