@@ -38,14 +38,14 @@ export async function demoLogin() {
   redirect("/app");
 }
 
-export async function loginWithPassword(_prev: unknown, formData: FormData): Promise<{ error?: string }> {
+export async function loginWithPassword(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) return { error: "Email and password are required." };
+  if (!email || !password) redirect("/login?error=missing");
 
   const user = (await db.select().from(users).where(eq(users.emailNormalized, email)).limit(1))[0];
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    return { error: "Invalid email or password." };
+    redirect("/login?error=invalid");
   }
   await sessionForUser(user.id);
   redirect("/app");

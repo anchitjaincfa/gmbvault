@@ -12,7 +12,18 @@ import { FIXTURES } from "@/db/fixtures/ids";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function LoginPage() {
+const ERRORS: Record<string, string> = {
+  missing: "Email and password are required.",
+  invalid: "Invalid email or password.",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  const errorMessage = error ? ERRORS[error] ?? "Something went wrong." : null;
   return (
     <div className="grid min-h-dvh place-items-center bg-muted/30 px-4 py-10">
       <div className="w-full max-w-md space-y-6">
@@ -41,6 +52,12 @@ export default function LoginPage() {
                 or
               </span>
             </div>
+
+            {errorMessage && (
+              <p className="rounded-md bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+                {errorMessage}
+              </p>
+            )}
 
             <form action={loginWithPassword} className="space-y-4">
               <div className="space-y-2">
