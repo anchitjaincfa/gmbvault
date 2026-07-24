@@ -28,7 +28,9 @@ export function ChartContainer({
   children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"];
 }) {
   const uniqueId = React.useId();
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
+  // Strip ALL non-alphanumerics — React 19's useId emits characters that break
+  // an unquoted attribute selector, which would leave --color-* undefined.
+  const chartId = `chart-${(id || uniqueId).replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <ChartContext.Provider value={{ config }}>
       <div
@@ -50,7 +52,7 @@ export function ChartContainer({
 function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
   const colorEntries = Object.entries(config).filter(([, v]) => v.color);
   if (!colorEntries.length) return null;
-  const css = `[data-chart=${id}] {\n${colorEntries
+  const css = `[data-chart="${id}"] {\n${colorEntries
     .map(([key, v]) => `  --color-${key}: ${v.color};`)
     .join("\n")}\n}`;
   return <style dangerouslySetInnerHTML={{ __html: css }} />;
