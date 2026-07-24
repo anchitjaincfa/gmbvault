@@ -1,0 +1,23 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/postgres"
+      SESSION_SECRET: "ci-dummy-session-secret-value-32-bytes-min-xx"
+      SIGNING_KEYS: '{"k1":"ci-dummy-signing-secret-value-32-bytes-min"}'
+      ACTIVE_SIGNING_KEY_ID: "k1"
+      CRON_SECRET: "ci-dummy-cron"
+      APP_URL: "http://localhost:3000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
