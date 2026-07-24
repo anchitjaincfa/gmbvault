@@ -230,9 +230,11 @@ export async function takeSnapshot(input: TakeSnapshotInput): Promise<TakeSnapsh
       );
     }
 
-    // Diff vs previous
+    // Diff vs previous. Only use a COMPLETE previous snapshot as a baseline —
+    // never diff against a partial capture (would create false deletions).
+    const baseline = prev && prev.completeness === "complete" ? { state: prev.state as SnapshotStateV1 } : null;
     const diff = computeDiff({
-      prev: prev ? { state: prev.state as SnapshotStateV1 } : null,
+      prev: baseline,
       next: { state, completeness, incompleteResources },
     });
 

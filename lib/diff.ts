@@ -1,4 +1,4 @@
-import { sha256 } from "@/lib/evidence";
+import { canonicalize, sha256 } from "@/lib/evidence";
 import type {
   ChangeDraft,
   Completeness,
@@ -151,8 +151,8 @@ export function computeDiff(input: {
     });
   }
 
-  // --- Hours -------------------------------------------------------------
-  if (JSON.stringify(a.hours) !== JSON.stringify(b.hours)) {
+  // --- Hours (canonicalized: JSONB round-trips reorder object keys) -------
+  if (canonicalize(a.hours) !== canonicalize(b.hours)) {
     changes.push({
       entityType: "hours",
       externalEntityId: null,
@@ -161,7 +161,7 @@ export function computeDiff(input: {
       before: a.hours,
       after: b.hours,
       severity: "warning",
-      fingerprint: fp(["hours_changed", JSON.stringify(b.hours)]),
+      fingerprint: fp(["hours_changed", canonicalize(b.hours)]),
       message: "Business hours changed.",
     });
   }

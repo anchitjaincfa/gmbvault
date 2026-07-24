@@ -125,7 +125,10 @@ export async function getSnapshot(snapshotId: string) {
   const prof = (await db.select().from(profiles).where(eq(profiles.id, snap.profileId)).limit(1))[0];
   const results = await db.select().from(captureResults).where(eq(captureResults.snapshotId, snapshotId));
   const reviews = await db.select().from(snapshotReviews).where(eq(snapshotReviews.snapshotId, snapshotId));
-  return { snapshot: snap, profile: prof, captureResults: results, reviews, state: snap.state as SnapshotStateV1 };
+  // Render from the SIGNED evidence body (source of truth), not the mutable
+  // `state` column, so the displayed listing always matches what was sealed.
+  const signedState = (snap.evidenceBody as { state: SnapshotStateV1 }).state;
+  return { snapshot: snap, profile: prof, captureResults: results, reviews, state: signedState };
 }
 
 export async function snapshotOrgId(snapshotId: string): Promise<string | null> {

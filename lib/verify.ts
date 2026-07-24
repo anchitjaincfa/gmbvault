@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { snapshots } from "@/db/schema";
 import { type EvidenceBodyV1, type VerifyRecord, verifyChain, verifyOne } from "@/lib/evidence";
@@ -22,12 +22,23 @@ export async function verifyProfileChain(profileId: string) {
   return { result, snapshots: rows };
 }
 
-/** Verify a single snapshot receipt (hash + signature + link to its predecessor). */
+/** Verify a single snapshot receipt (hash + signature + link to its real predecessor). */
 export async function verifySnapshotReceipt(snapshotId: string) {
   const snap = (await db.select().from(snapshots).where(eq(snapshots.id, snapshotId)).limit(1))[0];
   if (!snap) return null;
-  const prev = snap.previousHash;
-  const record = toRecord(snap);
-  const verdict = verifyOne(record, prev);
+  // Anchor the chain check to the ACTUAL predecessor's content hash (not the
+  // row's self-reported previousHash), so a forged link can't self-certify.
+  let expectedPrev: string | null = null;
+  if (snap.sequence > 1) {
+    const predecessor = (
+      await db
+        .select({ contentHash: snapshots.contentHash })
+        .from(snapshots)
+        .where(and(eq(snapshots.profileId, snap.profileId), eq(snapshots.sequence, snap.sequence - 1)))
+        .limit(1)
+    )[0];
+    expectedPrev = predecessor?.contentHash ?? null;
+  }
+  const verdict = verifyOne(toRecord(snap), expectedPrev);
   return { snapshot: snap, verdict };
 }

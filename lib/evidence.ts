@@ -111,7 +111,9 @@ export function verifyOne(
   expectedPreviousHash: string | null,
 ): VerifyResult {
   const recomputed = hashEvidenceBody(record.evidenceBody);
-  const hashValid = recomputed === record.contentHash;
+  // Bind the row's sequence to the signed body so a valid body can't be
+  // grafted onto a different row.
+  const hashValid = recomputed === record.contentHash && record.sequence === record.evidenceBody.sequence;
 
   const keys = signingKeys();
   const secret = keys[record.signingKeyId];
