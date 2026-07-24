@@ -127,8 +127,9 @@ export async function seedDemo(): Promise<{ seeded: boolean; profiles: number; s
 
     for (let seq = 1; seq <= DEMO_HISTORY_DAYS; seq++) {
       const daysAgo = DEMO_HISTORY_DAYS - seq;
-      // Plant the incident on the final two days so a clear baseline→incident transition exists.
-      const isIncidentDay = spec.incident !== null && seq >= DEMO_HISTORY_DAYS - 1;
+      // Plant the incident ONLY on the final snapshot so the previous snapshot is
+      // a clean baseline and the baseline→incident diff surfaces the change.
+      const isIncidentDay = spec.incident !== null && seq === DEMO_HISTORY_DAYS;
       const capturedAtIso = daysAgoIso(daysAgo);
       const env = await connector.capture({
         profileId: spec.id,
